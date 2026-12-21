@@ -1,0 +1,430 @@
+% !TeX program = xelatex
+% Self-contained source file. Compile twice with XeLaTeX to resolve cross-references.
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{amsmath,amsthm,unicode-math}
+\usepackage{babel}
+\babelprovide[main,import=en-US]{english}
+\usepackage{booktabs,geometry,fancyhdr,xcolor,tikz-cd}
+\usepackage[unicode,hidelinks]{hyperref}
+\setmainfont{Latin Modern Roman}
+\setmathfont{Latin Modern Math}
+\geometry{left=26.5mm,right=26.5mm,top=25mm,bottom=24mm,headheight=14pt,headsep=7mm,footskip=11mm}
+\definecolor{tinta}{HTML}{394651}
+\hypersetup{pdftitle={Semantic Factorization as a Calculus of Representation and Certified Progress},pdfsubject={Domain representation, transport of partial results, and certification},pdfkeywords={Semantic Factorization, domain representation, formal methods, certification},pdfdisplaydoctitle=true}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\itshape\color{tinta}Semantic Factorization}
+\fancyhead[R]{\footnotesize\color{tinta}\thepage}
+\renewcommand{\headrulewidth}{0.25pt}
+\fancypagestyle{abertura}{\fancyhf{}\fancyfoot[C]{\footnotesize\thepage}\renewcommand{\headrulewidth}{0pt}}
+\setlength{\parindent}{1.35em}
+\setlength{\emergencystretch}{2em}
+\setcounter{secnumdepth}{1}
+\setcounter{tocdepth}{1}
+\clubpenalty=5500
+\widowpenalty=5500
+\displaywidowpenalty=3600
+\raggedbottom
+\renewcommand{\refname}{References}
+\theoremstyle{plain}
+\newtheorem{proposicao}{Proposition}
+\newtheorem{teorema}[proposicao]{Theorem}
+\newtheorem{corolario}[proposicao]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definicao}{Definition}
+\newenvironment{demonstracao}{\begin{proof}[Proof]}{\end{proof}}
+\newcommand{\imagem}{\operatorname{Im}}
+\newcommand{\OPEN}{\textsf{\upshape OPEN}}
+\newcommand{\SFCheck}{\operatorname{Check}}
+\newcommand{\ind}{\mathbf{1}}
+% Optional: insert confirmed authorship details before submission.
+\newcommand{\AutoriaSF}{}
+\begin{document}
+\thispagestyle{abertura}
+\begin{center}
+{\LARGE\bfseries Semantic Factorization as a Calculus of\\[2pt] Representation and Certified Progress\par}
+\ifx\AutoriaSF\empty\else\medskip{\large\AutoriaSF\par}\fi
+\end{center}
+\smallskip
+\begingroup\small
+\noindent\textbf{Abstract.}
+Two representations of a plan may assign it the same cost while retaining different information about how to execute it. Semantic Factorization (SF) formalizes this dependence by relating the objects of a domain, the questions asked about them, and the evidence available at each stage of an investigation. From the fibers of a representation, we derive criteria for recovering an observable, combining results that require a common origin, and measuring progress toward a target known through bounds. When the correspondence between domains is relational, these bounds characterize destinations for which a witness is available, those that remain conditional on a hypothesis, and those for which the property holds for every compatible origin. For effective protocols, we establish conditions under which step certificates and a terminal certificate justify an entire execution. A synthetic microgrid illustrates how to transport a plan between models, establish the conditions under which its optimality is preserved, and identify which decisions can already be made while an authorization remains pending.
+
+\smallskip
+\noindent\textbf{Keywords.} Semantic Factorization, domain representation, evidence transport, formal methods.
+\par\endgroup
+
+\section{What Is Preserved When the Representation Changes}
+
+A planner provides a microgrid operator with a schedule and a lower bound on the cost of meeting demand. To execute the schedule, the operator must reconstruct a trajectory that respects equipment constraints at every control interval. To use the lower bound in an investment decision, the operator must know whether its derivation covers every trajectory admitted by the equipment. Even when the schedule cost equals the bound in the planning model, each conclusion depends on a distinct relationship between the model and its operation.
+
+Semantic Factorization (SF) arose from a metacompilation problem: how to describe domain-specific knowledge so that a generator could exploit it when constructing different tools. When one tool simplifies an expression and another interprets the result, their composition requires both to assign the same meaning to the part used in the inference. This requirement also arises outside compilation. An invariant discovered in one representation can guide a search in another, provided both refer to the same realizations. An open obligation can likewise be transferred, provided the question and the hypotheses on which its answer depends are preserved.
+
+The common question is what one stage allows the next to conclude. We formulate it in terms of the realizations identified by a representation and the questions that remain well-defined under that identification. When several answers remain possible, they delimit the goal to be investigated. Moving to another domain then introduces a choice of quantifier: a destination may admit some origin with the desired property, or require it of all its origins. This distinction determines both what a certificate must contain and what a tool is entitled to return.
+
+\section{Domains, Observables, and Representations}\label{sec:nucleo}
+
+Consider an instrument that records only the magnitude of the voltage applied to a resistor whose resistance lies between 10 and 20~$\Omega$. A reading of 10~V determines the dissipated power only up to the interval from 5 to 10~W, since $P=v^2/R$ and every value in that interval occurs for some admissible resistance. The reading suffices to decide that the power is at most 12~W. To decide whether it is at most 7~W, one would need to distinguish resistances that the instrument records identically. The sufficiency of the reading therefore depends on what one seeks to learn from it.
+
+In general, a source presentation $\mathcal S=(T,\sim)$ specifies a set of realizations and the relevant equivalence between them. An \emph{observable} is a function $f:T\to X$ that respects this equivalence. We call the state in which the investigation continues after a representation or transformation step a \emph{residual}. In the example, the source is the pair $(v,R)$, the initial residual is $|v|$, and the two decisions about power are distinct observables.
+
+\begin{definicao}[Semantic Factorization Instance]\label{def:sf}
+An instance specifies, according to the operations it provides, the data of the following schema:
+\[
+ \bigl(\mathcal S,\mathcal R,\mathcal U,\mathcal Q,\mathcal B,
+       \Longrightarrow,\mathcal K,\mathcal H,\SFCheck,\mathscr I,\mathfrak P\bigr).
+\]
+The residual presentation $\mathcal R=(R,\eta,V)$ consists of a set of states, a map $\eta:T\to R$, and a set $V$ of admissible states, with $R_0=\imagem\eta\subseteq V\subseteq R$. The maps that interpret states or reconstruct origins are declared in $\mathcal U$. An exact interpretation of $f$ on the image is a map $\widetilde f:R_0\to X$ such that $f=\widetilde f\circ\eta$. Using this interpretation on states outside $R_0$ requires defining and justifying its extension.
+
+The relations in $\mathcal Q$ specify how approximations are compared. Each goal in $\mathcal B$ specifies the target and the information already established about it. A step $r\Longrightarrow r'$ is accompanied by evidence for the declared property, such as preservation of an observable or improvement of a bound. The rules $\mathscr I$ preserve validity under the declared hypotheses. For a certificate $c$, a set of hypotheses $\mathcal A$, and a conclusion $\varphi$, the checker satisfies
+\begin{equation}\label{eq:check}
+ \SFCheck(c,\mathcal A\vdash\varphi)=1
+ \quad\Longrightarrow\quad \mathcal A\models\varphi .
+\end{equation}
+The consequence on the right means that $\varphi$ holds in every admissible realization satisfying $\mathcal A$.
+
+For executable instances, the protocol $\mathfrak P$ specifies the operators, step selection, and exit conditions. When the application compares the cost of two realizations of the service, $\mathcal H$ identifies the contexts in which the comparison holds, and $\mathcal K$ specifies the cost values and their order.
+\end{definicao}
+
+Each use of an instance requires the components on which its conclusion depends. Comparing representations requires knowledge of their origins and interpretations. Claiming that a program computes them adds effectiveness obligations. Condition~\eqref{eq:check} permits an accepted conclusion to be reused in subsequent deductions. For an open obligation $\psi$, the result retains the formulation of $\psi$ and its hypotheses. A deduction that assumes $\psi$ remains conditional on it.
+
+\begin{proposicao}[Observational Sufficiency]\label{prop:suf}
+There exists a unique map $\widetilde f:R_0\to X$ such that $f=\widetilde f\circ\eta$ if and only if
+\begin{equation}\label{eq:suf}
+ \eta(t)=\eta(t')\quad\Longrightarrow\quad f(t)=f(t')
+ \qquad(t,t'\in T).
+\end{equation}
+\end{proposicao}
+\begin{demonstracao}
+If the factorization exists, applying $\widetilde f$ to equal images gives the same answer. Conversely, for each $r\in R_0$, the fiber $T_r=\{t\in T:\eta(t)=r\}$ is inhabited. By condition~\eqref{eq:suf}, the set of values of $f$ on this fiber contains exactly one element. Assigning it to $\widetilde f(r)$ defines the map, and the required equality determines its value throughout the image.
+\end{demonstracao}
+
+Writing $\ker\eta$ for the relation of equality of images, the criterion is $\ker\eta\subseteq\ker f$. For a family of questions $(f_i)_{i\in I}$, the relation $\bigcap_{i\in I}\ker f_i$ identifies exactly the origins that yield identical answers to every question. Its quotient, when it exists in the adopted mathematical foundation, is the least discriminating representation that still answers the entire family. At the other extreme, the identity on $T$ faithfully represents any observable on the chosen presentation. Between these extremes lies a construction problem: determining the classes of $\ker f$ may require as much work as evaluating $f$ itself.
+
+The same criterion applies to operations. A binary operation $m:T^2\to T$ induces the rule $\bar m(\eta(x),\eta(y))=\eta(m(x,y))$ on $R_0$ precisely when replacing either argument by another with the same image preserves the image of the result. If this holds for every operation in a signature, induction on the formation of its expressions permits their evaluation in $R_0$. Similarly, a monotone map between ordered sets transports comparisons to the image. Inferring a comparison between origins from one observed in the image requires the map to reflect the order within the scope under consideration. The obligations of relating concrete and abstract operations already appear in Hoare's study of the correctness of data representations~\cite{hoare}.
+
+Recovering an answer and reconstructing the realization that supports it are different requirements. A reconstruction up to $\sim$ is a map $\rho:R_0\to T$ such that $\eta(\rho(r))=r$ and $\rho(\eta(t))\sim t$. To justify a particular output, a local witness may suffice. When two views $\eta_1,\eta_2$ refer to the same origin, their realizable pairs form the joint image
+\begin{equation}\label{eq:joint}
+ \imagem(\eta_1,\eta_2)=\{(\eta_1(t),\eta_2(t)):t\in T\}.
+\end{equation}
+Compatibility evidence retains or reconstructs a common $t$ for both observations. We use the term \emph{physical realization} in this sense, even for purely mathematical origins. Reduced products in abstract interpretation exploit a related principle by allowing abstract domains to exchange information under a common concrete semantics~\cite{cousot}.
+
+\section{What Changes When a Goal Progresses}\label{sec:progresso}
+
+Even when $f$ takes distinct values on a fiber, the residual $r$ delimits the answer by the set $V_\eta(r)=\{f(t):t\in T_r\}$. If the codomain is ordered and this set admits an infimum and a supremum, these are the best bounds justifiable from $r$ and the model alone. Indeed, a lower bound based on this information must be less than or equal to every value in the fiber, and hence to the infimum. The argument for the supremum is dual. For a consumer whose decision $d:X\to Y$ is constant on $V_\eta(r)$, the composition $d\circ f$ is already determined on that fiber. It even suffices to establish constancy on a set containing $V_\eta(r)$, as in the resistor power decision.
+
+This distinction is particularly important when seeking to prove that every realization satisfies a predicate $P$. Let $X_P=\{t\in T:\neg P(t)\}$ be the set of failures. A necessary condition for failure delimits $N\supseteq X_P$. The cases already proved successful form $C\subseteq T\setminus X_P$. Collecting in $F$ the realizations for which a proof of failure is available yields
+\begin{equation}\label{eq:gap}
+ F\subseteq X_P\subseteq G,\qquad G=N\setminus C .
+\end{equation}
+The equality $G=\varnothing$ proves the universal goal. A single element of $F$, together with its realization and a proof of failure, refutes it. An element of $G\setminus F$ identifies a case that remains compatible with the bounds.
+
+When distinct analyses provide $F_i\subseteq X_P\subseteq G_i$, their conclusions combine into $\bigcup_i F_i\subseteq X_P\subseteq\bigcap_i G_i$. Indeed, every verified failure belongs to $X_P$, and every failure belongs to each $G_i$. If the analyses use different representations, their bounds must be interpreted over the same origins before this operation. The intersection may be empty even when each individual constraint admits realizations. Exhibiting a realization of the intersection requires the compatibility expressed in~\eqref{eq:joint}.
+
+To replace $G$ by $G'\subseteq G$, the inclusion $X_P\subseteq G'$ is equivalent, under~\eqref{eq:gap}, to establishing $G\setminus G'\subseteq T\setminus X_P$. We call this operation \emph{safe subtraction}. The reduction is strict if at least one realization is removed. An additional coordinate that merely separates two realizations may still assist the search. Until something new is proved about them, however, the bounds of the goal remain unchanged.
+
+The formulation extends to a target $x$ in an ordered set $(D,\preceq)$. If $(\ell,u)$ is a valid pair of bounds, a lower operator $\Gamma$ and an upper operator $\Delta$ may use each other's results, provided the update satisfies
+\begin{equation}\label{eq:bracket}
+ \ell\preceq\ell'=\Gamma(\ell,u)\preceq x
+       \preceq u'=\Delta(\ell',u)\preceq u .
+\end{equation}
+\begin{definicao}[Certified Progress Toward a Goal]\label{def:progresso}
+An update yields logical progress toward $x$ when the chain~\eqref{eq:bracket} and a strict improvement of at least one endpoint are certified, that is, $\ell\prec\ell'$ or $u'\prec u$. In a preorder, $a\prec b$ means $a\preceq b$ and $b\not\preceq a$. In the case of~\eqref{eq:gap}, the order is inclusion. Strictness may be justified by a newly verified failure in $F'\setminus F$ or by a realization in $G\setminus G'$ whose exclusion has been proved.
+\end{definicao}
+
+When the endpoints coincide, they determine the target up to order equivalence. Another possibility is that the pair is a common fixed point of the available operators. In this case, the procedure has reached \emph{saturation} relative to those operators. A sufficient condition for inferring exactness from saturation is that every valid pair with inequivalent endpoints admit a strict step by some operator. A fixed point with inequivalent endpoints would contradict this condition. Until such a result is established, the pair of bounds remains the available information about the target.
+
+\section{Transporting Evidence Between Domains}\label{sec:pontes}
+
+Let $B\subseteq S\times D$ be a correspondence, or \emph{bridge}, between two presentations. The fiber $B_d=\{s\in S:(s,d)\in B\}$ collects the origins compatible with $d$. The graph of a function $\eta:S\to D$ recovers the case of a representation, but one origin may also give rise to several destinations. For example, an equipment configuration admits different schedules, and the same schedule may be feasible under several configurations.
+
+To transport a property $P\subseteq S$ to the destination, we define two operations. To carry a requirement $Q\subseteq D$ back to the source, we define a third:
+\begin{align}
+ \langle B\rangle P &= \{d\in D:B_d\cap P\ne\varnothing\},&
+ [B]P &= \{d\in D:B_d\subseteq P\},\label{eq:frente}\\
+ B^\forall Q &= \{s\in S:\ \forall d\in D,\ (s,d)\in B\Rightarrow d\in Q\} .
+ \label{eq:volta}
+\end{align}
+The operator $[B]$ quantifies over the origins of a destination. By contrast, $B^\forall$ quantifies over the destinations of an origin and coincides with $[B^\top]$, where $B^\top$ is the inverse relation. The operators are defined on the entire sets. To use a universal result as a guarantee about a realizable destination, one must additionally establish that $B_d$ is inhabited. Indeed, an empty fiber satisfies $B_d\subseteq P$ for every $P$. When $B$ is the projection onto indiscernibility classes, the operations in~\eqref{eq:frente} recover Pawlak's approximations on the quotient~\cite{pawlak}.
+
+\begin{teorema}[Scope of a Partial Result]\label{teo:transporte}
+Let $F\subseteq G\subseteq S$ and $\mathcal X=\{X'\subseteq S:F\subseteq X'\subseteq G\}$. If the only information about $X$ is that $X\in\mathcal X$, the following equivalences hold for every covered destination $d$:
+\begin{align}
+ d\in[B]F &\ \Longleftrightarrow\ \forall X'\in\mathcal X,\ B_d\subseteq X', \label{eq:todas}\\
+ d\in\langle B\rangle F &\ \Longleftrightarrow\ \forall X'\in\mathcal X,\ B_d\cap X'\ne\varnothing, \label{eq:ha}\\
+ d\in\langle B\rangle G &\ \Longleftrightarrow\ \exists X'\in\mathcal X,\ B_d\cap X'\ne\varnothing. \label{eq:alguma}
+\end{align}
+Furthermore, the existential image and universal transport in the reverse direction satisfy the adjunction
+\begin{equation}\label{eq:adjuncao}
+ \langle B\rangle P\subseteq Q\quad\Longleftrightarrow\quad P\subseteq B^\forall Q .
+\end{equation}
+For a second bridge $H\subseteq D\times E$, transport along the composite relation satisfies
+\begin{equation}\label{eq:serial}
+ [H\circ B]P=[H]([B]P),\qquad
+ \langle H\circ B\rangle P=\langle H\rangle(\langle B\rangle P).
+\end{equation}
+\end{teorema}
+\begin{demonstracao}
+Since $F$ belongs to $\mathcal X$ and is contained in every member, testing $X'=F$ is necessary and sufficient in the first two lines. In the third, any intersection with $X'$ is contained in the intersection with $G$, and $G$ also belongs to $\mathcal X$. For~\eqref{eq:adjuncao}, both sides assert that every pair $(s,d)\in B$ with $s\in P$ satisfies $d\in Q$. Finally, the fiber of $H\circ B$ over $e$ is $\bigcup_{d\in H_e}B_d$. This union is contained in $P$ if each constituent is contained in $P$, and intersects $P$ if some constituent intersects it. The converses follow from the same two properties of the union.
+\end{demonstracao}
+
+In~\eqref{eq:ha}, an origin in $B_d\cap F$, accompanied by a proof of membership, justifies existence for the true set $X$. The destinations whose realization still depends on the unknown content of $X$ form the difference $\langle B\rangle G\setminus\langle B\rangle F$. Additional information may restrict the family $\mathcal X$ and strengthen these conclusions. The scope of the result is exact relative to the bounds used.
+
+\subsection*{When Composition Must Preserve the Same Realization}
+
+If $B$ and $H$ arise from observations of the same system, identities~\eqref{eq:serial} refer to the composition of the declared relations. To determine whether every path in this composition comes from a single realization, one must consider the joint image. Let $J\subseteq S\times D\times E$ be the set of realizable triples, with projections $B=\pi_{SD}J$ and $H=\pi_{DE}J$. The set obtained by joining observations that agree on $d$ is
+\[
+ B\bowtie H=\{(s,d,e):(s,d)\in B,\ (d,e)\in H\}.
+\]
+We always have $J\subseteq B\bowtie H$. Writing $J_d=\{(s,e):(s,d,e)\in J\}$, equality holds precisely when
+\begin{equation}\label{eq:juncao}
+ J_d=(\pi_S J_d)\times(\pi_E J_d)\qquad\text{para cada }d .
+\end{equation}
+Indeed, the right-hand side is exactly the fiber of $B\bowtie H$ over $d$. This is the condition for a lossless join of these two projections in the relational sense~\cite{fagin}. For example, if $J=\{(0,*,0),(1,*,1)\}$, the projections admit the path $(0,*,1)$. A statement valid throughout the join also holds in $J$, by inclusion. To use a particular path as a physical witness, one must lift it to $J$ or have a condition such as~\eqref{eq:juncao}. Thus, the interface itself indicates when checking the intermediate coordinate suffices and when more information about the origin must be retained.
+
+\subsection*{Transporting an Optimal Cost}
+
+If $w$ is a feasible plan and a bridge provides a destination plan $\widehat w\in D$ with the same cost $J(w)$, then $\inf_{d\in D}J_D(d)\le J(w)$. To justify a lower bound $L$, one may use a proof formulated in another domain $A$. Suppose $L\le J_A(a)$ for every $a\in A$ and a bridge $C\subseteq A\times D$ satisfies $J_A(a)\le J_D(d)$ for every pair. Taking $Q_L=\{d:L\le J_D(d)\}$ gives $A\subseteq C^\forall Q_L$. By adjunction~\eqref{eq:adjuncao}, $\langle C\rangle A\subseteq Q_L$. Extending the bound to all of $D$ therefore requires establishing coverage $\langle C\rangle A=D$. If $J(w)=L$, the lifted plan attains the optimum in $D$. This separation between lifting and coverage explains why an optimality certificate can reach the destination through two different representations. Bounds that remain valid under aggregation in linear programming are a precedent for this problem~\cite{zipkin}.
+
+\section{From Residuals to Tool Execution}\label{sec:exec}
+
+A domain presentation becomes operational when it provides methods for working on its states. A method may normalize a residual while preserving the value of an observable. Another may retain the target while tightening its bounds, as in~\eqref{eq:bracket}. Let $K(r,r')$ be the reflexive and transitive relation expressing the contract of interest. For normalization, it may be equality of interpreted values. For a pair of bounds, it may express increased precision and preservation of validity for the same target.
+
+Once the hypotheses of the instance are fixed, the evidence for each step is checked according to~\eqref{eq:check}. This check may be performed by a procedure independent of the one producing the result, as in certifying algorithms~\cite{certifying}. Justifying an entire execution requires composing the evidence for its steps and establishing why the protocol terminated in the state reached.
+
+\begin{teorema}[Certification of an Execution]\label{teo:exec}
+Suppose that, in every reachable state $r$, the selection procedure is effective and terminates. It returns either accepted evidence of a declared terminal condition $\operatorname{Term}(r)$ or a reachable successor $r'$ with accepted evidence of $K(r,r')$. Suppose further that every transition strictly decreases a measure in a well-founded order. If effective constructors accepted by the checker exist for reflexivity and composition of $K$, as well as for conjoining evidence of $K$ with terminal evidence, then, for every admissible initial state $r_0$ in the protocol's domain, execution produces a state $r_*$ and an accepted certificate of
+\[
+ K(r_0,r_*)\ \land\ \operatorname{Term}(r_*).
+\]
+\end{teorema}
+\begin{demonstracao}
+By well-founded induction on the measure of $r$, we construct a pair of pieces of evidence, one for the path starting at $r$ and another for its terminal state. If the procedure terminates at $r$, we use evidence of $K(r,r)$ and the terminal evidence it returned. If it selects $r'$, we apply the induction hypothesis to $r'$. We compose the evidence of $K(r,r')$ with the resulting evidence of $K(r',r_*)$ and retain the evidence of $\operatorname{Term}(r_*)$. The conjunction constructor provides the stated certificate. Selection terminates at every state, and the measure rules out an infinite path of successors.
+\end{demonstracao}
+
+The definition of $\operatorname{Term}$ delimits the conclusion. A tool may exhaust a budget and return $\OPEN(\psi,\mathcal A)$, the obligation $\psi$ under hypotheses $\mathcal A$, together with the conclusions already certified. In this case, terminal evidence justifies the reason for stopping and the state of the investigation. Declaring saturation requires proving that no operator within the declared scope yields progress. Deciding $\psi$ requires evidence of an answer. A service admitting open obligations can thus terminate on every input even when the question is undecidable in that class. The existence of a total selection procedure and a suitable measure must be established for each class of inputs to which Theorem~\ref{teo:exec} applies.
+
+In some cases, progress itself provides the measure. If both endpoints of an interval are finite integers, every strict tightening reduces the width $u-\ell$ by at least one unit. If the protocol also permits reorganizations that preserve this width, termination of those steps must be justified. Over the rationals, even consistently strict tightenings admit infinite chains, such as the intervals $[0,2^{-n}]$ for $n\in\mathbb N$. The measure therefore depends on the domain and the operations actually used by the protocol.
+
+\begin{corolario}[Transferring a Value Back to the Source]\label{cor:origem}
+Under the conditions of Theorem~\ref{teo:exec}, take $r_0=\eta(t)$. Suppose an interpretation $\iota$ defined on the traversed states and on $R_0$ agrees on $R_0$ with the mediator $\widetilde f$ of Proposition~\ref{prop:suf}. If $K(r,r')$ implies $\iota(r)=\iota(r')$ and the terminal evidence certifies $\iota(r_*)=a$, then $f(t)=a$.
+\end{corolario}
+\begin{demonstracao}
+By factorization, $f(t)=\widetilde f(\eta(t))=\iota(r_0)$. The path certificate validates $K(r_0,r_*)$, so $\iota(r_0)=\iota(r_*)$. The terminal evidence gives $\iota(r_*)=a$.
+\end{demonstracao}
+
+If the output of one tool is used by another, the consumer must interpret the claim and check the original evidence or a translation of it. Suppose the producer supplies, through the bridge, a deduction of $\psi$ in the destination under hypotheses $\Gamma$, and the consumer has a deduction of $\chi$ under $\Delta$ and $\psi$. If the checker admits the cut rule, the two deductions compose into evidence of $\chi$ under $\Gamma\cup\Delta$. Every hypothesis in $\Gamma$ that still requires proof accompanies the new conclusion. Thus, even a conditional output can be reused, and the two domains may employ different internal representations.
+
+\subsection*{A Class for Which the Representation Can Be Constructed}
+
+Suppose a domain presents a finite enumerated set $T$ of states, a finite family of total deterministic actions given by tables, and an observable $o:T\to Y$ with given values and decidable equality. Two origins can share a residual state for all future observations precisely when
+\[
+ t\equiv_*t' \quad\Longleftrightarrow\quad
+ o(w(t))=o(w(t'))\quad\text{para toda sequência finita de ações }w .
+\]
+The empty sequence includes the immediate observation. Applying an action to two equivalent states preserves equality for every continuation. Thus, the actions descend to the quotient by $\equiv_*$. Conversely, every representation that permits executing the actions and reading $o$ distinguishes states that some sequence takes to different observations. In this sense, the quotient is the least discriminating representation of observed behavior, a classical construction for deterministic machines~\cite{rutten}.
+
+Begin with the partition according to the value of $o$. In each round, simultaneously subdivide the classes according to the tuple of classes reached by the actions from each state, computed in the preceding partition. After $j$ rounds, two states remain together exactly when their observations agree for every sequence of length at most $j$. This holds for $j=0$ by the initial partition. For the inductive step, apply the first action and consult the class of the successors. A stable partition therefore determines all future observations. If there are $n$ states and initially $b$ classes, at most $n-b$ strict rounds occur. The certificate may provide the partition, transitions between classes, and a distinguishing sequence for each pair of classes. The checker verifies output constancy and stability under the actions within each class. By executing the sequences on representatives, it also verifies that no merger of classes would preserve all observations.
+
+The horizon of the questions may change the required size of the representation. On $T=\mathbb N$, take the action $q(n)=\lfloor n/2\rfloor$ and the observation $o(n)=n\bmod 2$. Answering the queries $o(q^j(n))$, $0\le j\le h$, requires and suffices with $2^{h+1}$ classes. Indeed, the answers are the $h+1$ least significant bits of $n$ and agree for two inputs precisely when they are congruent modulo $2^{h+1}$. Every residue occurs. If the consumer can choose any $j$, two distinct natural numbers always differ in one of the queryable bits. In this case, every exact representation for the entire family is injective.
+
+\subsection*{Using an Obligation to Discover Laws}
+
+When the available representation leaves the goal open, the residual delimits the realizations on which a new law would have an effect. Fix a language $\Lambda$ of candidate laws and a set $\Sigma$ of information already established. To use a law to remove a region from $G$, one must prove that it holds under the source hypotheses and justifies the exclusion. To count the removal as strict progress, one must additionally exhibit a realization in the removed region. A consequence that merely refines the description of a fiber may be retained in $\Sigma$. Another law may use it to reduce the goal later. Two laws that currently eliminate the same cases may be treated as interchangeable only for the uses for which that equivalence has been established.
+
+If candidates and certificates are effectively enumerable, the checker is total, and the agenda traverses the pairs fairly, every law with an accepted certificate will eventually be found. Indeed, the pair containing the law and its certificate occupies a finite position in the interleaved enumeration. An interrupted search retains the unresolved part as an obligation. The pair consisting of the candidate language and its semantics may itself become the object of another instance, in which one investigates, for example, whether two ways of generating laws cover the same possibilities.
+
+It remains to determine when constructing this representation is worthwhile. In an additive model, let $I$ be the initial cost, $c$ the cost per use, and $b>c$ the cost per use of a procedure providing the same guarantee. The investment pays off after $q>I/(b-c)$ uses. The comparison is informative only if the scope of both costs includes search, checking, and the reconstructions required by the consumer. In the microgrid, for example, the cost of checking a dispatch is a cost of analysis. The price of imported energy belongs to the problem being analyzed.
+
+\section{Planning and Operating a Microgrid}\label{sec:rede}
+
+A planner selects equipment and schedules three activities to meet demand in a synthetic microgrid over six hours. A supervisor receives the plan and controls the grid every half hour. Table~\ref{tab:dados} specifies baseline demand, available solar generation, and the import tariff. Hourly energy quantities in the planning model are integers. Since each period lasts one hour, the numerical energy limit per period coincides with the power limit.
+\begin{table}[htbp]\centering\small
+\caption{Hourly planning data, in model units.}\label{tab:dados}
+\begin{tabular}{lrrrrrr}\toprule
+Period $t$&1&2&3&4&5&6\\\midrule
+Baseline demand $\beta_t$&2&2&2&2&3&3\\
+Available solar generation $r_t$&0&0&5&5&0&0\\
+Tariff $p_t$&1&1&2&2&9&9\\\bottomrule
+\end{tabular}
+\end{table}
+
+The schedule $k=(a,b,c)$ specifies the activity times. The first starts at $a\in\{2,3,4\}$ and consumes two units in each of periods $a,a+1$. The second consumes three units at $b\in\{3,4,5\}$ and shares equipment with the first, requiring $b\notin\{a,a+1\}$. The third consumes two units at $c\in\{2,3,4\}$ and uses its own equipment. The four permitted combinations of $(a,b)$ and the three choices of $c$ yield twelve schedules. Demand $d_t$ adds the activity consumption in the period to baseline demand $\beta_t$.
+
+Import capacity is $U=3$ in the existing installation and $U=4$ when an upgrade costing five is authorized. Battery capacity may be $E\in\{0,3,6,9\}$, at cost $4E/3$. Its efficiency is unity, and its maximum charge or discharge is three units per hour. Imports $g_t$, solar generation used $v_t$, and stored energy $s_t$ at the end of each period satisfy
+\begin{equation}\label{eq:balanco}
+ \begin{gathered}
+  g_t+v_t+s_{t-1}=d_t+s_t,\qquad 0\le g_t\le U,\qquad 0\le v_t\le r_t,\\
+  0\le s_t\le E,\qquad |s_t-s_{t-1}|\le3,\qquad s_0=s_6=0 .
+ \end{gathered}
+\end{equation}
+The set $T_{\mathbb Z}$ of admissible plans comprises equipment and schedule choices together with all these integer variables. Writing $\ind_{\{U=4\}}$ for the upgrade indicator, its cost is $J=\sum_t p_tg_t+4E/3+5\cdot\ind_{\{U=4\}}$. We seek the minimum $J^*$ over this set.
+
+\subsection*{A Witness and a Proof Covering the Remaining Plans}
+
+To obtain a bound common to all schedules, let $A=g_1+g_2$, $M=g_3+g_4$, $H=g_5+g_6$, and $I=A+M+H$. Total demand is 23, and solar generation can supply at most ten units. Summing the balance equations gives $I\ge13$. Since at most $4U$ units can be imported in the first four hours, $H\ge13-4U$. In the final two hours, demand is at least six, solar generation is zero, and the battery supplies at most $E$ units. Hence $H\ge6-E$. Import expenditure is $A+2M+9H=2I-A+7H$. Using $A\le2U$, we conclude that every plan in branch $(U,E)$ satisfies
+\begin{equation}\label{eq:limite}
+ J\ \ge\ 26-2U+7\max\{0,13-4U,6-E\}
+               +4E/3+5\cdot\ind_{\{U=4\}} .
+\end{equation}
+
+The smallest of the eight bounds is 31. To attain it, take $U=4$, $E=6$, and $k=(2,4,3)$, giving $d=(2,4,6,5,3,3)$. Using all available solar generation, the plan
+\begin{equation}\label{eq:testemunho}
+ (g_1,\ldots,g_6)=(4,4,3,2,0,0),\qquad
+ (s_0,\ldots,s_6)=(0,2,2,4,6,3,0)
+\end{equation}
+satisfies~\eqref{eq:balanco}. Its import expenditure is 18, to which eight units for the battery and five for the upgrade are added. The equality between this plan's cost and the global lower bound proves $J^*=31$.
+
+The feasibility and optimal cost of each of the 96 choices of $(U,E,k)$ can be checked independently. Fix one such choice and let $C_t(z)$ be the minimum import expenditure through hour $t$, ending with $z$ units in the battery. Initialize $C_0(0)=0$ and $C_0(z)=+\infty$ for $z\ne0$. For $z'\in\{0,\ldots,E\}$, compute
+\begin{equation}\label{eq:dp}
+ C_t(z')=\min_{\substack{0\le z\le E,\ |z'-z|\le3\\
+                          0\le g\le U,\ 0\le d_t+z'-z-g\le r_t}}
+                 \bigl(C_{t-1}(z)+p_tg\bigr).
+\end{equation}
+The minimization ranges over integers, with the minimum of an empty set equal to $+\infty$. The final constraint determines solar utilization through the balance equation. Every admitted transition extends an earlier dispatch, and the final hour of any feasible dispatch provides one of these transitions. By induction on $t$, $C_6(0)$ is therefore the minimum variable cost of the branch. Recording the choice attaining each minimum recovers a dispatch that achieves it.
+
+Of the 96 equipment and schedule choices, 68 admit an integer dispatch. Table~\ref{tab:otimos} compares the bounds in~\eqref{eq:limite} with the values obtained by adding fixed costs to $C_6(0)$ and minimizing over the twelve schedules. The expression gives 62 in branch $(3,0)$, which has no feasible plan. In the seven feasible branches, it attains the optimum in six. The global optimal cost had already been proved by~\eqref{eq:limite} and~\eqref{eq:testemunho} before this enumeration.
+\begin{table}[htbp]\centering\small
+\caption{Balance-based lower bound and minimum integer plan cost for each configuration.}\label{tab:otimos}
+\begin{tabular}{crrrr}\toprule
+ &\multicolumn{2}{c}{$U=3$}&\multicolumn{2}{c}{$U=4$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Capacity $E$& Bound & Minimum & Bound & Minimum\\\midrule
+0&62&\emph{infeasible}&65&67\\
+3&45&45&48&48\\
+6&35&35&31&31\\
+9&39&39&35&35\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Which Schedules Can Already Be Authorized}
+
+Suppose the available battery has $E=3$ and authorization for the grid upgrade is pending. Between configurations $S=\{3,4\}$ and the twelve schedules $D$, declare $uBk$ when a feasible integer dispatch exists for $(u,3,k)$. This is a many-to-many relation. Each configuration permits several schedules, and some schedules are feasible under both. Table~\ref{tab:autorizacao} gives the smallest permitted value of $U$ with $C_6(0)<+\infty$ according to~\eqref{eq:dp}. Since every dispatch respecting the limit of three also respects the limit of four, the table determines the entire relation.
+
+\begin{table}[htbp]\centering\small
+\caption{Import capacity required for each schedule, with $E=3$.}\label{tab:autorizacao}
+\begin{tabular}{cccc}\toprule
+Times $(a,b)$ & $c=2$ & $c=3$ & $c=4$\\\midrule
+$(2,4)$&4&3&3\\
+$(2,5)$&4&3&3\\
+$(3,5)$&3&3&3\\
+$(4,3)$&3&3&3\\\bottomrule
+\end{tabular}
+\end{table}
+
+The true set $X$ of authorized capacities satisfies $F=\{3\}\subseteq X\subseteq G=\{3,4\}$. The ten schedules in $\langle B\rangle F$ already have a dispatch under the existing installation. All twelve belong to $\langle B\rangle G$. More precisely,
+\[
+ [B]\{4\}=\{(2,4,2),(2,5,2)\}.
+\]
+These two schedules require eight units in the first two hours, during which the existing installation supplies at most six. The battery starts empty, and solar generation is not yet available. Excluding $U=3$ thus has a direct proof in the source equations. If the upgrade is approved, both schedules can be executed. While authorization remains open, the relation already permits a definitive decision about the other ten.
+
+\subsection*{Changing the Time Scale in the Supervisor}
+
+In the supervisor domain $H_{1/2}$, equipment and schedule choices are unchanged, but there are two control intervals per hour, each of duration $\delta=1/2$. In each half hour $j$ of hour $t$, rational power values $0\le P^g_j\le U$ and $0\le P^v_j\le r_t$ are admitted. Demand and tariff are constant throughout the hour. Stored energy satisfies $0\le e_j\le E$, $|e_j-e_{j-1}|\le3\delta$, $e_0=e_{12}=0$, and
+\[
+ e_j=e_{j-1}+\delta(P^g_j+P^v_j-d_t).
+\]
+The simplest lifting keeps import and solar generation power constant throughout the hour, with numerical values $g_t$ and $v_t$. At the end of the first half hour, the battery contains $(s_{t-1}+s_t)/2$, and at the end of the second, $s_t$. Convexity of $[0,E]$ ensures that the intermediate state respects capacity, and each variation is half the hourly variation. Imported energy and cost are preserved. In particular, plan~\eqref{eq:testemunho} yields a trajectory of cost 31.
+
+To apply a lower bound to every trajectory, consider the set $A_{\mathbb Q}$ of hourly plans admitting rational dispatches while keeping equipment and schedules discrete. The aggregation $\alpha:H_{1/2}\to A_{\mathbb Q}$ associates with each trajectory
+\[
+ \bar g_t=\delta(P^g_{2t-1}+P^g_{2t}),\qquad
+ \bar v_t=\delta(P^v_{2t-1}+P^v_{2t}),\qquad \bar s_t=e_{2t}.
+\]
+Summing the balance equations recovers~\eqref{eq:balanco}. The triangle inequality gives the hourly bound on battery variation, and the constant tariff preserves cost. Moreover, the constant-power construction defines $L:A_{\mathbb Q}\to H_{1/2}$ and satisfies $\alpha\circ L=\operatorname{id}_{A_{\mathbb Q}}$. The image of $\alpha$ is therefore the entire rational relaxation. Figure~\ref{fig:escalas} brings together both directions of this correspondence.
+
+\begin{figure}[htbp]\centering
+\begin{tikzcd}[column sep=4.9em,row sep=1.7em]
+ T_{\mathbb Z} \arrow[r,hook,"i"] \arrow[dr,swap,"L\circ i"] &
+ A_{\mathbb Q} \arrow[d,shift left=1.1ex,"L"]\\
+ & H_{1/2} \arrow[u,shift left=1.1ex,"\alpha"]
+\end{tikzcd}
+\caption{The inclusion $i$ preserves the integer plan. The lifting $L$ produces a control trajectory, and the aggregation $\alpha$ allows an hourly proof to be applied to each trajectory.}\label{fig:escalas}
+\end{figure}
+
+The proof of~\eqref{eq:limite} holds for all rational balance equations. Thus, for every supervisor trajectory, its aggregate provides a plan to which the bound of 31 applies. Lifting the witness attains this value and establishes optimality in $H_{1/2}$ as well. Equality of the two optima in this instance uses only the scope of the hourly proof and the existence of the integer plan of cost 31. The identity $\alpha\circ L=\operatorname{id}$ further establishes that the realizable costs in the rational hourly model and the supervisor coincide for every choice of $(U,E,k)$.
+
+\subsection*{Returning to the Source from an Open Obligation}
+
+Fix $U=4$, $E=0$, and $k=(2,4,3)$. Suppose a stage retains only $H=6$, $A+M\ge7$, and $0\le A,M\le8$. The cost $A+2M+54+5$ has minimum 66 in this model, at $(A,M)=(7,0)$. Meanwhile, the dispatch $g=(2,4,1,0,3,3)$, using all available solar generation, satisfies the hourly equations and costs 67. The output can therefore deliver the plan to the operator and record $66\le J^*_{\rm branch}\le67$ for cost analysis. If another service includes a fixed fee of two units, it can already use the interval $[68,69]$.
+
+The one-unit gap identifies the question guiding the next step. Realizing the point of cost 66 would require importing seven units in the first two hours. Without storage or solar generation in those hours, the balance equations impose $g_1=2$ and $g_2=4$. Hence $A=6$, so $M\ge1$. The minimum cost rises to 67 and coincides with the cost of the known dispatch. The transition from $[66,67]$ to $[67,67]$ satisfies Definition~\ref{def:progresso}. The missing equation already belonged to the hourly model. Analysis of the bounds indicated which balance equation to recover, while the feasibility proof already allowed the operator to execute the plan.
+
+\section{Scope of Composition}
+
+The question of what a change of representation preserves already organizes distinct traditions in formal methods. In institution theory, the satisfaction condition relates models and sentences under changes of signature~\cite{instituicoes}. Hets uses a graph of logics and translations to track obligations in heterogeneous specifications~\cite{hets}. In biform theory graphs, morphisms relate deductive and computational components~\cite{biformes}. These works are particularly close to SF when a result produced in one formalism becomes a premise in another.
+
+There are also precedents for moving from a description to executable services. Skeletal semantics extracts concrete and abstract interpretations from a common language description~\cite{skeletal}. In refinement with time in Isabelle/HOL, translation to imperative code can preserve verified cost bounds~\cite{tempo}. Conversely, when an abstraction produces behavior not admitted by the concrete model, counterexample-guided abstraction refinement uses attempted concretization to select distinctions to recover~\cite{cegar}. The microgrid branch of cost 66 illustrates this latter mechanism. Failure to reconstruct imports of seven units in the first two hours indicates precisely which constraint must be restored to the representation.
+
+The proposed contribution of SF is to connect these questions to the intended use of each claim. In planning, pending authorization leaves two choices conditional without compromising the dispatches already justified for the other ten. When changing the time scale, lifting a plan provides the trajectory the operator can execute. A separate hourly proof reaches all possible controls through aggregation. Finally, the branch with cost between 66 and 67 shows how locating an obligation can guide the discovery of a law in the source model. In each case, what passes from one stage to the next includes the hypothesis, the direction of the correspondence, and the kind of evidence supporting the result.
+
+This articulation places SF at the metalevel. Its input may be the presentation of a family of machines, as in the construction of the observational quotient, or the description of a tool's own terms, rules, and checkers. Specializing a protocol requires effective operations and proofs of their contracts. A metacompiler receiving these presentations must additionally translate the operations into code and justify that the code preserves the contracts. The construction for finite machines shows how these obligations are met for an entire class. By contrast, the family of parity queries shows that extending the observation language may require as much information as retaining the source itself. Generality belongs to the presentation schema. The compression achieved, the laws accessible to search, and the cost savings depend on the distinctions required by the domain and its consumers.
+
+The usefulness of a partial output thus becomes apparent when other work can begin with it. The operator needs the dispatch and its feasibility. The analyst questioning the price needs the bound and the coverage proof. Whoever resumes the investigation needs to know what remains to be proved and which realizations the uncertainty concerns. SF gives these three uses a common semantic origin, allowing each to proceed as soon as the evidence on which it depends becomes available.
+
+\begin{thebibliography}{99}
+\small\setlength{\itemsep}{2.5pt}
+\bibitem{hoare}
+C. A. R. Hoare.
+\href{https://ora.ox.ac.uk/objects/uuid:496c86ab-dbfd-4901-b2dd-e94fc4f42e51}{Proof of correctness of data representations}.
+\emph{Acta Informatica}, 1(4), pp.~271--281, 1972.
+
+\bibitem{cousot}
+P. Cousot, R. Cousot and L. Mauborgne.
+\href{https://doi.org/10.1007/978-3-642-19805-2_31}{The reduced product of abstract domains and the combination of decision procedures}.
+In \emph{Foundations of Software Science and Computational Structures}, LNCS 6604, pp.~456--472, 2011.
+
+\bibitem{pawlak}
+Z. Pawlak. \href{https://doi.org/10.1007/BF01001956}{Rough sets}.
+\emph{International Journal of Computer and Information Sciences}, 11, pp.~341--356, 1982.
+
+\bibitem{fagin}
+R. Fagin. \href{https://doi.org/10.1145/320557.320571}{Multivalued dependencies and a new normal form for relational databases}.
+\emph{ACM Transactions on Database Systems}, 2(3), pp.~262--278, 1977.
+
+\bibitem{zipkin}
+P. H. Zipkin. \href{https://doi.org/10.1287/opre.28.4.903}{Bounds for row-aggregation in linear programming}.
+\emph{Operations Research}, 28(4), pp.~903--916, 1980.
+
+\bibitem{certifying}
+R. M. McConnell, K. Mehlhorn, S. Näher and P. Schweitzer.
+\href{https://doi.org/10.1016/j.cosrev.2010.09.009}{Certifying algorithms}.
+\emph{Computer Science Review}, 5(2), pp.~119--161, 2011.
+
+\bibitem{rutten}
+J. J. M. M. Rutten. \href{https://ir.cwi.nl/pub/48/0048D.pdf}{Universal coalgebra: a theory of systems}.
+\emph{Theoretical Computer Science}, 249(1), pp.~3--80, 2000.
+
+\bibitem{instituicoes}
+J. A. Goguen and R. M. Burstall.
+\href{https://doi.org/10.1145/147508.147524}{Institutions: abstract model theory for specification and programming}.
+\emph{Journal of the ACM}, 39(1), pp.~95--146, 1992.
+
+\bibitem{hets}
+T. Mossakowski, C. Maeder and K. Lüttich.
+\href{https://doi.org/10.1007/978-3-540-71209-1_40}{The heterogeneous tool set, Hets}.
+In \emph{Tools and Algorithms for the Construction and Analysis of Systems}, LNCS 4424, pp.~519--522, 2007.
+
+\bibitem{biformes}
+M. Kohlhase, F. Mance and F. Rabe.
+\href{https://doi.org/10.1007/978-3-642-39320-4_6}{A universal machine for biform theory graphs}.
+In \emph{Intelligent Computer Mathematics}, LNCS 7961, pp.~82--97, 2013.
+
+\bibitem{skeletal}
+M. Bodin, P. Gardner, T. Jensen and A. Schmitt.
+\href{https://doi.org/10.1145/3290357}{Skeletal semantics and their interpretations}.
+\emph{Proceedings of the ACM on Programming Languages}, 3 (POPL), 2019.
+
+\bibitem{tempo}
+M. P. L. Haslbeck and P. Lammich.
+\href{https://doi.org/10.4230/LIPIcs.ITP.2019.20}{Refinement with time: refining the run-time of algorithms in Isabelle/HOL}.
+In \emph{Interactive Theorem Proving}, LIPIcs 141, article 20, 2019.
+
+\bibitem{cegar}
+E. M. Clarke, O. Grumberg, S. Jha, Y. Lu and H. Veith.
+\href{https://doi.org/10.1007/10722167_15}{Counterexample-guided abstraction refinement}.
+In \emph{Computer Aided Verification}, LNCS 1855, pp.~154--169, 2000.
+\end{thebibliography}
+
+\end{document}
